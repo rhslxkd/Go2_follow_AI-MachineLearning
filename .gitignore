@@ -1,0 +1,22 @@
+# 원본 영상은 커밋하지 않는다 (수업 규칙 + 참가자 얼굴)
+data/raw_videos/*
+!data/raw_videos/.gitkeep
+*.mov
+*.MOV
+*.mp4
+# MuJoCo 렌더 결과 영상만 예외로 허용
+!results/videos/*.mp4
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# 학습 산출물 (기말에서 크기 확인 후 조정)
+checkpoints/
+
+# OS / 도구
+.DS_Store
+MUJOCO_LOG.TXT
