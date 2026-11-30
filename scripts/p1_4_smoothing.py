@@ -8,11 +8,11 @@ import os
 import sys
 import numpy as np
 import pandas as pd
+from glob import glob
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from scripts.p1_3_trajectory import load, torso_len, find_stops, STOPS_GT, SHOULDERS, WIN, PROCESSED_DIR, TABLE_DIR, FIG_DIR
-
+from scripts.p1_3_trajectory import load, torso_len, find_stops, STOPS_GT, SHOULDERS, WIN, PROCESSED_DIR, TABLE_DIR, FIG_DIR, CLIPS, OTHER_SETUP
 NAME = "h_35_wide"
 TAUS = [0.0, 0.1, 0.2, 0.3]      # 시정수 (초). 0 = 필터 없음
 CHOSEN = 0.2                     # 저장할 강도: 결과 표를 보고 정한다
@@ -45,18 +45,26 @@ def speed(root, fps):
     return np.linalg.norm(np.diff(root, axis=0), axis=1) * fps
 
 
-def save_plot(t, sp_raw, sp_smooth, stops, fps):
+def save_plot(t, sp_raw, sp_smooth, stops, fps, df):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    plt.figure(figsize=(8, 3))
-    plt.plot(t, sp_raw, lw=0.6, alpha=0.6, label="no filter")
-    plt.plot(t, sp_smooth, lw=1.2, label=f"past-only EMA (tau = {CHOSEN} s)")
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(8, 3), gridspec_kw={"width_ratios": [1.5, 1]})
+    a1.plot(t, sp_raw, lw=0.6, alpha=0.6, label="no filter")
+    a1.plot(t, sp_smooth, lw=1.2, label=f"past-only EMA (tau = {CHOSEN} s)")
     for s, e in stops:
-        plt.axvspan(s / fps, e / fps, alpha=0.15)
-    plt.ylim(0, 2.6)
-    plt.xlabel("time (s)"); plt.ylabel("root speed (m/s)")
-    plt.title("apparent speed, shaded = standing still (h_35_wide)"); plt.legend(fontsize=8)
+        a1.axvspan(s / fps, e / fps, alpha=0.15)
+    a1.set_ylim(0, 2.6); a1.set_xlabel("time (s)"); a1.set_ylabel("root speed (m/s)")
+    a1.set_title("speed over time, shaded = standing still", fontsize=10); a1.legend(fontsize=7)
+    # 오른쪽: 필터 강도별 맞바꿈. 왼쪽 아래일수록 좋다 (지연이 짧고 떨림이 작음). 세로 점선 = 저장한 강도
+    lag = df["걷는 중 지연(ms)"]
+    for col, lab in [("걷는 중 속도 상위 5%(m/s)", "walking"), (f"{STOPS_GT[NAME][-1]:.0f} m 정지 속도 상위 5%(m/s)", "standing still")]:
+        a2.plot(lag, df[col], "o-", label=lab)
+        for x, y, tau in zip(lag, df[col], TAUS):
+            a2.annotate("none" if tau == 0 else f"{tau} s", (x, y), textcoords="offset points", xytext=(4, 5), fontsize=7)
+    a2.axvline(lag[TAUS.index(CHOSEN)], ls="--", lw=0.8, color="gray")
+    a2.set_ylim(0, None); a2.set_xlim(-20, lag.max() * 1.2); a2.set_xlabel("delay (ms)"); a2.set_ylabel("speed top 5% (m/s)")
+    a2.set_title("jitter vs delay by filter strength", fontsize=10); a2.legend(fontsize=7)
     plt.tight_layout(); os.makedirs(FIG_DIR, exist_ok=True)
     plt.savefig(f"{FIG_DIR}/figure3_smoothing.png", dpi=150); plt.close()
 
@@ -101,7 +109,20 @@ def main():
     out[:, :, 2] += sm[:, 0][:, None]
     out[:, :, 0] += sm[:, 1][:, None]
     np.save(f"{PROCESSED_DIR}/{NAME}_smooth.npy", out)
-    save_plot(np.arange(len(sp)) / fps, kept[0.0][1], sp, stops, fps)
+    save_plot(np.arange(len(sp)) / fps, kept[0.0][1], sp, stops, fps, df)
+
+    # 새로 찍은 클립에도 같은 강도(CHOSEN)로 적용: 이동량만 스무딩하고 자세는 그대로 둔다 (같은 카메라라 fps 도 같음)
+    for path in sorted(glob(f"{PROCESSED_DIR}/*_traj.npy")):
+        name = os.path.basename(path)[:-9]                 # "{name}_traj.npy" 에서 이름만
+        if name in CLIPS + OTHER_SETUP:
+            continue
+        clip, base = np.load(path), np.load(f"{PROCESSED_DIR}/{name}_target.npy")
+        move = (clip - base)[:, 0][:, [2, 0]]              # p1_3 이 더한 이동량: [앞뒤, 좌우] (m)
+        move = np.stack([ema(move[:, 0], CHOSEN, fps), ema(move[:, 1], CHOSEN, fps)], 1)
+        base[:, :, 2] += move[:, 0][:, None]
+        base[:, :, 0] += move[:, 1][:, None]
+        np.save(f"{PROCESSED_DIR}/{name}_smooth.npy", base)
+        print(f"{name}: 같은 강도({CHOSEN}초)로 스무딩 → {name}_smooth.npy")
 
 
 if __name__ == "__main__":
