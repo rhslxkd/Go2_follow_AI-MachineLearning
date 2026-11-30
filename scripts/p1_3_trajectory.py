@@ -1,4 +1,3 @@
-# scripts/p1_3_trajectory.py
 # ② 궤적 재생성: 화면 속 몸통 크기로 사람의 위치(앞뒤 Z, 좌우 X)를 복원 (35 cm 광각)
 #   + 교차 검증: 사람 키와 무관한 '바닥 방식'(발 위치)으로도 거리를 계산해 비교
 #   입력: data/raw_keypoints/{name}.npz (data, uv, width, height, fps)
@@ -7,6 +6,7 @@
 import os
 import numpy as np
 import pandas as pd
+from glob import glob
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW_KEYPOINT_DIR = os.path.join(ROOT, "data", "raw_keypoints")
@@ -15,6 +15,7 @@ TABLE_DIR = os.path.join(ROOT, "results", "tables")
 FIG_DIR = os.path.join(ROOT, "results", "figures")
 
 CLIPS = ["h_35_wide"]                          # 실험 1에서 확정한 촬영 조건
+OTHER_SETUP = ["h_35_normal", "h_90_normal"]   # 실험 1 전용 클립: 렌즈·높이가 달라 위 보정값을 쓸 수 없음
 STOPS_GT = {"h_35_wide": [1.0, 3.0, 5.0]}      # 카메라~사람 거리(m). 3 m는 보정용, 1 m·5 m는 평가용
 CAL_STOP = 3.0                                 # 보정 지점: 몸 전체가 보이는 3 m (1 m는 어깨가 잘림)
 START_LINE = 1.0                               # 출발 위치(m). 궤적에서 0으로 둠
@@ -121,6 +122,18 @@ def main():
         traj[:, :, 2] += (Z - START_LINE)[:, None]     # 출발 위치(1 m)를 0으로
         np.save(f"{PROCESSED_DIR}/{name}_traj.npy", traj)
         save_plot(name, frames / fps, Z, Zf, stops, gts)
+
+        # 나머지 클립 전부: 보정을 다시 하지 않고 위에서 구한 K, f 만 적용 (같은 사람, 같은 카메라·렌즈·해상도라는 전제)
+        names = sorted(os.path.basename(p)[:-4] for p in glob(f"{RAW_KEYPOINT_DIR}/*.npz"))
+        for name in [n for n in names if n not in CLIPS + OTHER_SETUP]:
+            frames, P3, P2, target, W, H, fps = load(name)
+            Z = K / torso_len(P2)
+            X = (P2[:, HIPS, 0].mean(1) - W / 2) * Z / f
+            traj = target.copy()
+            traj[:, :, 0] += X[:, None]
+            traj[:, :, 2] += (Z - START_LINE)[:, None]
+            np.save(f"{PROCESSED_DIR}/{name}_traj.npy", traj)
+            print(f"{name}: 보정값 재사용 → 거리 {Z.min():.2f}~{Z.max():.2f} m, 좌우 {X.min():.2f}~{X.max():.2f} m, {len(Z) / fps:.1f} s")
 
     df = pd.DataFrame(rows).round(3)
     print("Figure 2. 궤적 재생성 결과 (35 cm 광각)")

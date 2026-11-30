@@ -1,5 +1,3 @@
-# scripts/download_and_extract.py
-
 import os
 import sys
 import cv2
@@ -8,6 +6,7 @@ import pandas as pd
 from pytubefix import YouTube
 import mediapipe as mp
 from tqdm import tqdm
+from glob import glob
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW_VIDEO_DIR = os.path.join(ROOT, "data", "raw_videos")
@@ -71,6 +70,12 @@ def extract_3d_keypoints(video_path, dir_path =RAW_KEYPOINT_DIR, name ="Data"):
         res = pose_model.process(rgb)
 
         if res.pose_world_landmarks and res.pose_landmarks:
+            lm2d = res.pose_landmarks.landmark
+            if lm2d[0].y > (lm2d[23].y + lm2d[24].y) / 2:   # 화면에서 코가 엉덩이보다 아래 = 몸이 뒤집혀 잡힘
+                pose_model.reset()  # 추적을 끊고 다음 프레임에서 다시 검출
+                frame_idx += 1
+                pbar.update(1)
+                continue    # 뒤집힌 프레임은 저장하지 않음
             for i, lm in enumerate(res.pose_world_landmarks.landmark):
                 pose_rows.append({
                     "frame": frame_idx,
@@ -123,8 +128,11 @@ def main():
     #           "https://youtube.com/shorts/4Ntle88WdKU?si=CaS2ZVKJzPsHAEHr",
     #           "https://youtube.com/shorts/p8eMhRdeX4g?si=Rn84gSdaR0aLualY",]
     # url_list=["https://youtube.com/shorts/ATYX9LAbpdY?si=ZYhnxaaltSJROsCA"]
-    for name in ["h_35_normal", "h_35_wide", "h_90_normal"]:
-        extract_3d_keypoints(f"{RAW_VIDEO_DIR}/{name}.MOV", RAW_KEYPOINT_DIR, name)
+        for path in sorted(glob(f"{RAW_VIDEO_DIR}/*.MOV")):      # 폴더의 영상을 전부 훑는다
+            name = os.path.basename(path)[:-4]
+            if os.path.exists(f"{RAW_KEYPOINT_DIR}/{name}.npz"):
+                continue                                         
+            extract_3d_keypoints(path, RAW_KEYPOINT_DIR, name)
         # Optional : Diverse Types of Data
 
 if __name__ == "__main__":
