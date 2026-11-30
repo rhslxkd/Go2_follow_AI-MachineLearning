@@ -41,6 +41,8 @@ def download_youtube(url):
 
 def extract_3d_keypoints(video_path, dir_path =RAW_KEYPOINT_DIR, name ="Data"):
     cap = cv2.VideoCapture(video_path)
+    rot = int(cap.get(cv2.CAP_PROP_ORIENTATION_META)) # 아이폰 세로 영상이면 90
+    cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 0) 
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     pose_rows = []
 
@@ -55,6 +57,8 @@ def extract_3d_keypoints(video_path, dir_path =RAW_KEYPOINT_DIR, name ="Data"):
         ret, frame = cap.read()
         if not ret:
             break
+        if rot == 90:
+            frame = cv2.rotate(frame, cv2.ROTATE_90_CLOCKWISE) #90이면 시게방향 90도
 
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         res = pose_model.process(rgb)
@@ -104,10 +108,9 @@ def main():
     # url_list=["https://youtube.com/shorts/636IhyuvN-4?si=mbA9cwv1UcDXlG-_",
     #           "https://youtube.com/shorts/4Ntle88WdKU?si=CaS2ZVKJzPsHAEHr",
     #           "https://youtube.com/shorts/p8eMhRdeX4g?si=Rn84gSdaR0aLualY",]
-    url_list=["https://youtube.com/shorts/ATYX9LAbpdY?si=ZYhnxaaltSJROsCA"]
-    for url in url_list:
-        video_path, name = download_youtube(url)
-        extract_3d_keypoints(video_path, RAW_KEYPOINT_DIR, name)
+    # url_list=["https://youtube.com/shorts/ATYX9LAbpdY?si=ZYhnxaaltSJROsCA"]
+    for name in ["h_35_normal", "h_35_wide", "h_90_normal"]:
+        extract_3d_keypoints(f"{RAW_VIDEO_DIR}/{name}.MOV", RAW_KEYPOINT_DIR, name)
         # Optional : Diverse Types of Data
 
 if __name__ == "__main__":

@@ -20,3 +20,10 @@ checkpoints/
 # OS / 도구
 .DS_Store
 MUJOCO_LOG.TXT
+
+# 에디터 설정
+.vscode/
+
+# p1_2 출력물 (언제든 다시 생성됨)
+data/processed/*
+!data/processed/.gitkeep
