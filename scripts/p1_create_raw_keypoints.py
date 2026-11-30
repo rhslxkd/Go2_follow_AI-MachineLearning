@@ -47,7 +47,10 @@ def extract_3d_keypoints(video_path, dir_path =RAW_KEYPOINT_DIR, name ="Data"):
                               enable_segmentation=False, min_detection_confidence = 0.5,
                               min_tracking_confidence=0.5) # 3개 영상마다 새로운 모델 적용
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    width = height = 0
     pose_rows = []
+    uv_rows = []
 
     pbar = tqdm(total=total_frames, desc="Extracting BlazePose 3D",
                 ascii=True,          # unicode 막대 → ASCII 막대로 변경
@@ -62,11 +65,12 @@ def extract_3d_keypoints(video_path, dir_path =RAW_KEYPOINT_DIR, name ="Data"):
             break
         if rot == 90:
             frame = cv2.rotate(frame, cv2.ROTATE_90_CLOCKWISE) #90이면 시게방향 90도
+        height, width = frame.shape[:2] # 화면 크기
 
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         res = pose_model.process(rgb)
 
-        if res.pose_world_landmarks:
+        if res.pose_world_landmarks and res.pose_landmarks:
             for i, lm in enumerate(res.pose_world_landmarks.landmark):
                 pose_rows.append({
                     "frame": frame_idx,
@@ -76,6 +80,8 @@ def extract_3d_keypoints(video_path, dir_path =RAW_KEYPOINT_DIR, name ="Data"):
                     "z": lm.z,
                     "visibility": lm.visibility,
                 })
+            # 같은 프레임의 2D 화면 좌표
+            uv_rows.append([[lm.x, lm.y] for lm in res.pose_landmarks.landmark])
 
         frame_idx += 1
         pbar.update(1)
@@ -90,7 +96,10 @@ def extract_3d_keypoints(video_path, dir_path =RAW_KEYPOINT_DIR, name ="Data"):
 
 
     out_path = f"{dir_path}/{name}.npz"
-    np.savez(out_path, data=df.to_numpy())
+    np.savez(out_path, data=df.to_numpy(),
+             uv=np.array(uv_rows, dtype=np.float32), # 검출 프레임 수,32, 2
+             fps=fps, width=width, height=height, # 메타데이터
+             total_frames=frame_idx) # 실제로 읽은 프레임 수
     print(f"📌 Saved 3D keypoints → {out_path}")
 
 def main():
