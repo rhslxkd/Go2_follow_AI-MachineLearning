@@ -7,7 +7,7 @@ import imageio
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = sys.argv[1] if len(sys.argv) > 1 else "h_35_wide_traj"
 FPS = 30.0            # 촬영 fps
-START_LINE = 1.0      # p1_3 과 같음: 궤적의 0 은 카메라에서 1 m
+START_LINE = 1.0      # 궤적의 0 = 카메라에서 1 m (출발선)
 HEAD = 0.29           # Go2 몸통 중심 → 머리 (m). 시작할 때 Go2 머리를 카메라 자리에 둔다
 BASE_Z = 0.27         # 서 있는 Go2 의 몸통 높이 (모델의 home 자세)
 FOLLOW = 1.0          # 유지하려는 거리 (m): 영상 시작 때 사람~카메라 거리
@@ -60,7 +60,7 @@ def draw_human(scn, P):
         capsule(scn, P[i], P[j], 0.012 if i <= 10 else 0.025, ORANGE)
     for i in range(33):
         sphere(scn, P[i], 0.018 if i <= 10 else 0.035, WHITE)                  # 관절 33개 전부
-    capsule(scn, (P[11] + P[12]) / 2, (P[9] + P[10]) / 2, 0.012, ORANGE)      # 목: 관절이 아니라 보기 편하라고 그은 선
+    capsule(scn, (P[11] + P[12]) / 2, (P[9] + P[10]) / 2, 0.012, ORANGE)      # 목: 관절이 아닌 표시용 선
 
 
 def main():

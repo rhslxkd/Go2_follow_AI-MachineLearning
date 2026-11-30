@@ -1,4 +1,4 @@
-# Figure 1: 촬영 조건(높이·렌즈)에 따른 MediaPipe 추출 품질 비교 → 슬라이드 2 표
+# Figure 1: 촬영 조건(높이·렌즈)에 따른 MediaPipe 추출 품질 비교
 import os
 import cv2
 import numpy as np
@@ -58,10 +58,10 @@ def main():
         for jname, ids in JOINTS.items():
             row[jname] = P[:, ids, 3].mean()                              # 평균 visibility
         row["떨림(mm)"] = ankle_jitter_mm(frames, P, fps)
-        row["발 높이(m)"] = np.median(P[:, FEET, 1].min(axis=1))         # 문제1
+        row["발 높이(m)"] = np.median(P[:, FEET, 1].min(axis=1))         # 지면 아래로 내려간 깊이
         hip = P[:, HIPS, :3].mean(axis=1)
         row["엉덩이 이동(mm)"] = 1000 * np.linalg.norm(
-            hip[:, [0, 2]] - hip[0, [0, 2]], axis=1).max()                # 문제2
+            hip[:, [0, 2]] - hip[0, [0, 2]], axis=1).max()                # 엉덩이 수평 이동
         row["프레임"] = f"{len(frames)}/{total}"
         rows.append(row)
 

@@ -1,4 +1,4 @@
-# ② 궤적 재생성: 화면 속 몸통 크기로 사람의 위치(앞뒤 Z, 좌우 X)를 복원 (35 cm 광각)
+# 궤적 재생성: 화면 속 몸통 크기로 사람의 위치(앞뒤 Z, 좌우 X)를 복원 (35 cm 광각)
 #   + 교차 검증: 사람 키와 무관한 '바닥 방식'(발 위치)으로도 거리를 계산해 비교
 #   입력: data/raw_keypoints/{name}.npz (data, uv, width, height, fps)
 #         data/processed/{name}_target.npy (제공 후처리 결과)

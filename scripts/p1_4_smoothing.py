@@ -1,9 +1,8 @@
-# scripts/p1_4_smoothing.py
 # 실험 3: 복원한 궤적을 속도로 쓰려면 스무딩이 필요한가, 얼마나 세게 걸어야 하나
 #   문제: 위치 떨림은 작아도(거리의 약 1.4%), 프레임 간 차이로 속도를 구하면 fps 배로 커져 걷는 중 속도가 크게 출렁인다
 #   조작: 필터 강도 (없음 / 과거 프레임만 쓰는 지수 이동 평균, 시정수 TAUS)
 #   종속: 걷는 중 속도 떨림(상위 5% / 중앙값), 정지 중 겉보기 속도 상위 5% (m/s), 걷는 중 지연 (ms)
-#   과거 프레임만 쓰는 이유: 기말 과제가 0.5초 뒤 예측이라, 학습·테스트·로봇 실행에서 미래 프레임을 쓸 수 없다
+#   과거 프레임만 쓰는 이유: 실행 중에는 미래 프레임을 쓸 수 없다
 import os
 import sys
 import numpy as np
@@ -15,7 +14,7 @@ sys.path.insert(0, ROOT)
 from scripts.p1_3_trajectory import load, torso_len, find_stops, STOPS_GT, SHOULDERS, WIN, PROCESSED_DIR, TABLE_DIR, FIG_DIR, CLIPS, OTHER_SETUP
 NAME = "h_35_wide"
 TAUS = [0.0, 0.1, 0.2, 0.3]      # 시정수 (초). 0 = 필터 없음
-CHOSEN = 0.2                     # 저장할 강도: 결과 표를 보고 정한다
+CHOSEN = 0.2                     # 저장할 강도 (초)
 
 
 def ema(x, tau, fps):
@@ -75,7 +74,7 @@ def main():
     stops = find_stops(torso_len(P2))
     assert len(stops) == len(gts), "정지 구간 수가 다름 → p1_3 그림 확인"
     traj = np.load(f"{PROCESSED_DIR}/{NAME}_traj.npy")
-    root = (traj - target)[:, 0][:, [2, 0]]            # p1_3 이 더한 이동량만: [앞뒤, 좌우] (m)
+    root = (traj - target)[:, 0][:, [2, 0]]            # 궤적 재생성에서 더한 이동량: [앞뒤, 좌우] (m)
     walks = [(stops[i][1], stops[i + 1][0]) for i in range(len(stops) - 1)]   # 정지 사이 = 걷는 구간
     stills = still_frames(P2, stops)
     walk_idx = np.concatenate([np.arange(s, e) for s, e in walks])
@@ -117,7 +116,7 @@ def main():
         if name in CLIPS + OTHER_SETUP:
             continue
         clip, base = np.load(path), np.load(f"{PROCESSED_DIR}/{name}_target.npy")
-        move = (clip - base)[:, 0][:, [2, 0]]              # p1_3 이 더한 이동량: [앞뒤, 좌우] (m)
+        move = (clip - base)[:, 0][:, [2, 0]]              # 궤적 재생성에서 더한 이동량: [앞뒤, 좌우] (m)
         move = np.stack([ema(move[:, 0], CHOSEN, fps), ema(move[:, 1], CHOSEN, fps)], 1)
         base[:, :, 2] += move[:, 0][:, None]
         base[:, :, 0] += move[:, 1][:, None]

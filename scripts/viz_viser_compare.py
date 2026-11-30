@@ -1,4 +1,3 @@
-# scripts/viz_viser_compare.py
 # 시각화: 처리 전(주황)과 처리 후(초록) 관절 33개를 같은 Viser 화면에 겹쳐서 재생한다. 제공된 PoseViser 를 그대로 쓴다.
 #   사용: python scripts/viz_viser_compare.py h_35_wide_target h_35_wide_traj     (실험 2: 궤적 재생성 전 / 후)
 #         python scripts/viz_viser_compare.py h_35_wide_traj h_35_wide_smooth     (실험 3: Smoothing 전 / 후)
