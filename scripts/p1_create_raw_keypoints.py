@@ -42,7 +42,10 @@ def download_youtube(url):
 def extract_3d_keypoints(video_path, dir_path =RAW_KEYPOINT_DIR, name ="Data"):
     cap = cv2.VideoCapture(video_path)
     rot = int(cap.get(cv2.CAP_PROP_ORIENTATION_META)) # 아이폰 세로 영상이면 90
-    cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 0) 
+    cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 0)
+    pose_model = mp_pose.Pose(static_image_mode = False, model_complexity=2, smooth_landmarks=True, 
+                              enable_segmentation=False, min_detection_confidence = 0.5,
+                              min_tracking_confidence=0.5) # 3개 영상마다 새로운 모델 적용
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     pose_rows = []
 
@@ -78,6 +81,8 @@ def extract_3d_keypoints(video_path, dir_path =RAW_KEYPOINT_DIR, name ="Data"):
         pbar.update(1)
     cap.release()
     pbar.close()
+        
+    pose_model.close()
 
     df = pd.DataFrame(pose_rows)
 

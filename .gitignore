@@ -1,10 +1,10 @@
-# 원본 영상은 커밋하지 않는다 (수업 규칙 + 참가자 얼굴)
-data/raw_videos/*
-!data/raw_videos/.gitkeep
-*.mov
-*.MOV
-*.mp4
-# MuJoCo 렌더 결과 영상만 예외로 허용
+# 영상 
+# data/raw_videos/*
+# !data/raw_videos/.gitkeep
+# *.mov
+# *.MOV
+# *.mp4
+# MuJoCo 렌더 결과
 !results/videos/*.mp4
 
 # Python
