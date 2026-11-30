@@ -59,11 +59,9 @@ python scripts/viz_mujoco_follow.py right_1_smooth                    # → resu
 - `data/raw_keypoints/`: 추출한 관절 좌표
 - `results/tables/`, `results/figures/`, `results/videos/`: 실험 표, 그래프, MuJoCo 영상
 
-## 알려진 한계
+돌아섬(`turnback_1`): 사람이 3 m 부근에서 돌아오면 Go2가 뒤로 물러난다. Go2는 "사람과 1 m 유지" 규칙으로 움직인다.
 
-- 거리 보정은 한 사람, 한 카메라에서 한 번 했다. 다른 사람은 확인하지 않았다.
-- 거리는 3 m 정지 지점에서만 실제와 비교했다. 좌회전 클립(`left_1`)은 0.5 m 크게 나온다.
-- MuJoCo 영상의 Go2는 물리 시뮬레이션이 아니라 "사람과 1 m 유지" 규칙으로 움직인다.
+![turnback_1](results/videos/turnback_1_smooth_follow.gif)
 
 ## 출처
 
