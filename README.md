@@ -36,6 +36,12 @@ conda activate ai_ml_final
 pip install mujoco robot_descriptions    # MuJoCo 시각화에만 필요
 ```
 
+**확인한 환경**
+- Ubuntu 22.04 LTS (Windows WSL2)
+- macOS (Apple Silicon)
+
+Windows 네이티브 환경에서는 아직 확인하지 않았다.
+
 Go2 모델은 `viz_mujoco_follow.py`를 처음 실행할 때 공개 저장소(mujoco_menagerie)에서 자동으로 받는다.
 
 ## 실행 순서
